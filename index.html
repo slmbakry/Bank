@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Banks">
-<title>Banks v24 — OSOOL Residence</title>
+<title>Banks v25 — OSOOL Residence</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -4061,6 +4061,7 @@ async function renderUsers(){
           (r.active
             ? '<button onclick="uSetActive(\''+em.replace(/'/g,"\\'")+'\',false)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border-2 border-amber-200 text-amber-700 hover:bg-amber-50">إيقاف</button>'
             : '<button onclick="uSetActive(\''+em.replace(/'/g,"\\'")+'\',true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50">تشغيل</button>')+
+          '<button onclick="uResetPass(\''+em.replace(/'/g,"\\'")+'\')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50">🔑 كلمة سر</button>'+
           '<button onclick="uRemove(\''+em.replace(/'/g,"\\'")+'\')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">شيل</button>'+
           '</span>') : '')+
       '</div>'+
@@ -4087,6 +4088,40 @@ async function uSetRole(email, role){
     alert('غيّرت صلاحيتك انت. الصفحة هتتحدّث.');
     location.reload();
   }
+}
+function nuGenPass(){
+  const a='abcdefghjkmnpqrstuvwxyz23456789'; let p='';
+  const r=new Uint32Array(8); crypto.getRandomValues(r);
+  r.forEach(x=>p+=a[x%a.length]);
+  document.getElementById('nuPass').value=p;
+}
+async function nuCreate(){
+  const name=document.getElementById('nuName').value.trim();
+  const email=document.getElementById('nuEmail').value.trim().toLowerCase();
+  const pass=document.getElementById('nuPass').value.trim();
+  const role=document.getElementById('nuRole').value;
+  const msg=document.getElementById('nuMsg'), btn=document.getElementById('nuBtn');
+  const show=(ok,html)=>{ msg.className='mt-2 text-[12px] rounded-lg p-2.5 '+(ok?'bg-emerald-50 border border-emerald-200 text-emerald-800':'bg-red-50 border border-red-200 text-red-700'); msg.innerHTML=html; };
+  if(!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ show(false,'اكتب إيميل صحيح.'); return; }
+  if(pass.length<6){ show(false,'كلمة السر لازم 6 حروف أو أكتر — أو دوس 🎲.'); return; }
+  btn.disabled=true; btn.textContent='⏳ بيضيف...';
+  const { error } = await sb.rpc('ct_create_user', {p_email:email, p_password:pass, p_name:name||null, p_role:role});
+  btn.disabled=false; btn.textContent='إضافة';
+  if(error){ show(false,'تعذّر: '+esc(error.message)); return; }
+  const text='لينك الأداة: '+location.origin+location.pathname+'\nالإيميل: '+email+'\nكلمة السر: '+pass;
+  show(true,'✅ اتضاف <b>'+esc(name||email)+'</b> بصلاحية «'+ROLE_INFO[role].ar+'».<br>ابعتله البيانات دي:'+
+    '<pre dir="ltr" class="bg-white border border-emerald-200 rounded p-2 mt-1 text-[11px] whitespace-pre-wrap text-left">'+esc(text)+'</pre>'+
+    '<button onclick="navigator.clipboard.writeText(this.dataset.t).then(()=>this.textContent=\'✔ اتنسخ\')" data-t="'+esc(text)+'" class="mt-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">📋 انسخ</button>');
+  ['nuName','nuEmail','nuPass'].forEach(id=>document.getElementById(id).value='');
+  renderUsers();
+}
+async function uResetPass(email){
+  const p=prompt('كلمة سر جديدة لـ:\n'+email+'\n\n(6 حروف أو أكتر)');
+  if(p==null) return;
+  if(p.trim().length<6){ alert('كلمة السر لازم 6 حروف أو أكتر.'); return; }
+  const { error } = await sb.rpc('ct_reset_password', {p_email:email, p_password:p.trim()});
+  if(error){ alert('تعذّر: '+error.message); return; }
+  alert('✅ اتغيّرت كلمة السر.\nابعتها لـ '+email);
 }
 async function uSetActive(email, on){
   if(!confirm((on?'تشغيل':'إيقاف')+' المستخدم:\n'+email+(on?'':'\n\nمش هيشوف أي بيانات لحد ما تشغّله تاني.'))) return;
@@ -4638,7 +4673,7 @@ async function repairUpload(){
 // ---------------------------------------------------------------------
 //  الإقلاع
 // ---------------------------------------------------------------------
-const APP_VERSION = 'v24-2026-12-03';
+const APP_VERSION = 'v25-2026-12-03';
 function diag(line){
   const d=document.getElementById('diagBox'); if(!d) return;
   d.innerHTML += line+'<br>';
@@ -5066,23 +5101,36 @@ document.addEventListener('DOMContentLoaded', async ()=>{
     <div class="flex items-center justify-between p-4 border-b border-slate-100 shrink-0 bg-white rounded-t-2xl">
       <div>
         <h2 class="text-lg font-extrabold text-slate-800">👥 المستخدمين والصلاحيات</h2>
-        <p class="text-[11px] text-slate-500 mt-0.5">غيّر صلاحية أي حد بضغطة — من غير SQL</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">ضيف موظف وغيّر صلاحيته من هنا مباشرة</p>
       </div>
       <button onclick="closeUsers()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg w-9 h-9 flex items-center justify-center text-2xl leading-none">&times;</button>
     </div>
 
-    <div id="usersBody" class="p-3 md:p-4 overflow-y-auto flex-1 bg-slate-50 space-y-3"></div>
+    <div class="p-3 md:p-4 overflow-y-auto flex-1 bg-slate-50 space-y-3">
+      <div class="bg-white rounded-xl border-2 border-emerald-200 p-3">
+        <div class="text-sm font-extrabold text-emerald-800 mb-2">➕ إضافة مستخدم جديد</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <input id="nuName" type="text" placeholder="الاسم" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 outline-none">
+          <input id="nuEmail" type="email" dir="ltr" placeholder="name@example.com" autocomplete="off" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 outline-none">
+          <div class="flex gap-1.5">
+            <input id="nuPass" type="text" dir="ltr" placeholder="كلمة سر (6 حروف أو أكتر)" autocomplete="new-password" class="flex-1 min-w-0 border-2 border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 outline-none">
+            <button type="button" onclick="nuGenPass()" title="ولّد كلمة سر" class="px-3 rounded-lg border-2 border-slate-200 text-sm hover:bg-slate-50">🎲</button>
+          </div>
+          <select id="nuRole" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 outline-none">
+            <option value="accountant">محاسب — يضيف ويعدّل</option>
+            <option value="manager">مدير — اطّلاع ومصادقة</option>
+            <option value="viewer" selected>مشاهدة — يشوف بس</option>
+            <option value="admin">أدمن — كل شيء</option>
+          </select>
+        </div>
+        <button id="nuBtn" onclick="nuCreate()" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-bold">إضافة</button>
+        <div id="nuMsg" class="hidden mt-2 text-[12px] rounded-lg p-2.5"></div>
+      </div>
+      <div id="usersBody" class="space-y-3"></div>
+    </div>
 
     <div class="p-3 md:p-4 border-t border-slate-200 shrink-0 bg-white rounded-b-2xl">
-      <details class="text-xs">
-        <summary class="cursor-pointer font-bold text-slate-700 mb-1">➕ إزاي أضيف موظف جديد؟</summary>
-        <ol class="text-[11px] text-slate-500 mt-2 space-y-1 pr-4 list-decimal">
-          <li>افتح Supabase ← <b>Authentication</b> ← <b>Users</b> ← <b>Add user</b></li>
-          <li>اكتب إيميله وكلمة سر مؤقتة، وفعّل <b>Auto Confirm User</b></li>
-          <li>ارجع هنا واضغط <b>↻ تحديث</b> — هتلاقيه ظهر تحت «مش مضاف»</li>
-          <li>اختار صلاحيته من القائمة، وخلاص</li>
-        </ol>
-      </details>
+      <p class="text-[11px] text-slate-500">ابعت للموظف لينك الأداة والإيميل وكلمة السر، ويقدر يغيّرها بعدين من عندك بزرار «🔑 كلمة سر».</p>
       <div class="flex gap-2 mt-3">
         <button onclick="renderUsers()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-bold">↻ تحديث</button>
         <button onclick="closeUsers()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold flex-1">إغلاق</button>
