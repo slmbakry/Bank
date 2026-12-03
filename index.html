@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Banks">
-<title>Banks v25 — OSOOL Residence</title>
+<title>Banks v26 — OSOOL Residence</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -3681,7 +3681,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 
 let sb = null;             // عميل Supabase
 let ME = null;             // المستخدم الحالي
-let MY_ROLE = 'viewer';    // admin | accountant | viewer
+let MY_ROLE = 'viewer';    // admin | supervisor | accountant | manager | viewer
 let CLOUD_READY = false;   // بعد أول تحميل ناجح
 let pushing = false;       // منع التداخل بين دفعتين
 const pendingPush = new Set();
@@ -4002,6 +4002,7 @@ function startRealtime(){
 // ---------------------------------------------------------------------
 const ROLE_INFO = {
   admin:      {ar:'أدمن',   desc:'كل شيء: إضافة وتعديل وحذف وإعدادات', color:'#1e293b', bg:'#1e293b', fg:'#fff'},
+  supervisor: {ar:'مشرف',   desc:'يسجّل ويعدّل ويصادق ويحدّث الأرصدة — مايحذفش ومالوش إعدادات', color:'#7c3aed', bg:'#ede9fe', fg:'#6d28d9'},
   accountant: {ar:'محاسب',  desc:'يضيف ويعدّل ويحدّث الأرصدة — مايحذفش', color:'#0284c7', bg:'#e0f2fe', fg:'#0369a1'},
   manager:    {ar:'مدير',   desc:'اطّلاع كامل + مصادقة على العمليات', color:'#059669', bg:'#d1fae5', fg:'#047857'},
   viewer:     {ar:'مشاهدة', desc:'يشوف ويطبع ويصدّر بس', color:'#64748b', bg:'#f1f5f9', fg:'#475569'}
@@ -4364,11 +4365,11 @@ async function apConfirmSelected(){
 // ---------------------------------------------------------------------
 //  الأدوار
 // ---------------------------------------------------------------------
-function roleAr(r){ return {admin:'أدمن', accountant:'محاسب', manager:'مدير', viewer:'مشاهدة'}[r] || r; }
-const canWrite = () => MY_ROLE==='admin' || MY_ROLE==='accountant';
+function roleAr(r){ return {admin:'أدمن', supervisor:'مشرف', accountant:'محاسب', manager:'مدير', viewer:'مشاهدة'}[r] || r; }
+const canWrite = () => MY_ROLE==='admin' || MY_ROLE==='supervisor' || MY_ROLE==='accountant';
 const canDelete = () => MY_ROLE==='admin';
 const canAdmin  = () => MY_ROLE==='admin';
-const canApprove = () => MY_ROLE==='admin' || MY_ROLE==='manager';
+const canApprove = () => MY_ROLE==='admin' || MY_ROLE==='supervisor' || MY_ROLE==='manager';
 
 function applyRoleUI(){
   const badge=document.getElementById('roleBadge');
@@ -4376,6 +4377,7 @@ function applyRoleUI(){
     badge.textContent = roleAr(MY_ROLE);
     badge.className = 'text-[11px] font-bold px-2 py-1 rounded-lg border '+
       (MY_ROLE==='admin' ? 'bg-slate-800 text-white border-slate-800'
+       : MY_ROLE==='supervisor' ? 'bg-violet-50 text-violet-700 border-violet-200'
        : MY_ROLE==='accountant' ? 'bg-sky-50 text-sky-700 border-sky-200'
        : 'bg-slate-100 text-slate-600 border-slate-200');
   }
@@ -4387,7 +4389,8 @@ function applyRoleUI(){
   const nt=document.getElementById('roleNotice');
   if(nt){
     let msg='';
-    if(MY_ROLE==='accountant') msg='👤 صلاحيتك «محاسب» — تقدر تضيف وتعدّل شيكات وحركات وتحدّث الأرصدة. الحذف وإدارة البنوك والإعدادات للأدمن.';
+    if(MY_ROLE==='supervisor') msg='🛡 صلاحيتك «مشرف» — تقدر تسجّل وتعدّل وتصادق وتحدّث الأرصدة وتجهّز شيكات وتستورد. الحذف وإدارة البنوك والإعدادات والمستخدمين للأدمن.';
+    else if(MY_ROLE==='accountant') msg='👤 صلاحيتك «محاسب» — تقدر تضيف وتعدّل شيكات وحركات وتحدّث الأرصدة. الحذف وإدارة البنوك والإعدادات للأدمن.';
     else if(MY_ROLE==='manager') msg='✅ صلاحيتك «مدير» — اطّلاع كامل على كل البيانات، ومصادقة على العمليات اللي ظهرت فعليًا في كشف البنك. مفيش إضافة ولا تعديل ولا حذف.';
     else if(MY_ROLE==='viewer') msg='👁 صلاحيتك «مشاهدة» — تقدر تشوف وتصدّر وتطبع بس، من غير أي تعديل.';
     nt.textContent=msg;
@@ -4673,7 +4676,7 @@ async function repairUpload(){
 // ---------------------------------------------------------------------
 //  الإقلاع
 // ---------------------------------------------------------------------
-const APP_VERSION = 'v25-2026-12-03';
+const APP_VERSION = 'v26-2026-12-03';
 function diag(line){
   const d=document.getElementById('diagBox'); if(!d) return;
   d.innerHTML += line+'<br>';
@@ -5118,6 +5121,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
           </div>
           <select id="nuRole" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 outline-none">
             <option value="accountant">محاسب — يضيف ويعدّل</option>
+            <option value="supervisor">مشرف — يسجّل ويصادق</option>
             <option value="manager">مدير — اطّلاع ومصادقة</option>
             <option value="viewer" selected>مشاهدة — يشوف بس</option>
             <option value="admin">أدمن — كل شيء</option>
