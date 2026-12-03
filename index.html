@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Banks">
-<title>Banks v23 — OSOOL Residence</title>
+<title>Banks v24 — OSOOL Residence</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -560,6 +560,19 @@ window.loadSupabase = function(){
 </div><!-- /appRoot -->
 
 <script>
+// ===== عزل التخزين المحلي =====
+// أداة Bank وأداة mbm-cheques على نفس الدومين وبيستخدموا نفس أسماء التخزين.
+// هنا كل مفتاح بيبدأ بـ osool_ بيتحوّل لاسم خاص بأداة Bank بس،
+// عشان الأداتين ميكتبوش فوق بيانات بعض أبدًا.
+(function(){
+  const P='bank_cloud__';
+  const S=window.Storage && Storage.prototype; if(!S) return;
+  const g=S.getItem, s=S.setItem, r=S.removeItem;
+  const map=function(st,k){ k=String(k); return (st===window.localStorage && k.indexOf('osool_')===0) ? P+k : k; };
+  S.getItem=function(k){ return g.call(this, map(this,k)); };
+  S.setItem=function(k,v){ return s.call(this, map(this,k), v); };
+  S.removeItem=function(k){ return r.call(this, map(this,k)); };
+})();
 const KEY = 'osool_checks_v2';
 let DEFAULT_BANK = 'CIB osool';
 let checks = [];
@@ -4625,7 +4638,7 @@ async function repairUpload(){
 // ---------------------------------------------------------------------
 //  الإقلاع
 // ---------------------------------------------------------------------
-const APP_VERSION = 'v23-2026-08-27';
+const APP_VERSION = 'v24-2026-12-03';
 function diag(line){
   const d=document.getElementById('diagBox'); if(!d) return;
   d.innerHTML += line+'<br>';
