@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Banks">
-<title>Banks v27 — OSOOL Residence</title>
+<title>Banks v28 — OSOOL Residence</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -47,6 +47,31 @@ window.loadSupabase = function(){
     body.cheque-mode #chequePrint{ display:block!important; }
     body.cheque-mode .cheque-page:last-child{ page-break-after:auto; }
   }
+  .tf-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);}
+  .tf-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .tf-title{font-size:12px;font-weight:800;color:#334155;}
+  .tf-clear{font-size:11px;font-weight:700;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:3px 10px;}
+  .tf-clear:hover{background:#fee2e2;}
+  .tf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;}
+  @media (max-width:1024px){ .tf-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media (max-width:640px){ .tf-grid{grid-template-columns:1fr;} .tf-panel.tf-closed{display:none;} }
+  .tf-group{min-width:0;}
+  .tf-label{font-size:10.5px;font-weight:700;color:#94a3b8;margin-bottom:4px;}
+  .tf-seg{display:flex;background:#f1f5f9;border-radius:10px;padding:3px;gap:2px;}
+  .tf-seg button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;color:#475569;padding:5px 6px;border-radius:8px;transition:background .15s,color .15s;}
+  .tf-seg button:hover{background:#e2e8f0;}
+  .tf-seg button.on{background:#1e293b;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);}
+  .tf-seg button .tf-n{opacity:.65;font-weight:600;margin-right:3px;}
+  .tf-input{height:32px;border:1px solid #e2e8f0;border-radius:9px;padding:0 8px;font-size:12px;background:#fff;color:#334155;}
+  .tf-input:focus{outline:none;border-color:#64748b;}
+  .tf-input.on{border-color:#1e293b;background:#f8fafc;font-weight:700;}
+  .tf-toggle{width:100%;height:32px;border-radius:9px;font-size:11px;font-weight:700;border:1px solid #e2e8f0;background:#fff;color:#475569;}
+  .tf-toggle:hover{background:#f8fafc;}
+  .tf-toggle.on{background:#f59e0b;border-color:#f59e0b;color:#fff;}
+  .tf-toggle:disabled{opacity:.45;cursor:default;}
+  .tf-sum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .tf-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:9px;padding:5px 10px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;}
+  .tf-chip b{font-weight:800;}
   body.no-delete .needs-delete{display:none!important;}
   body.no-write  .needs-write{display:none!important;}
   body.no-admin  .needs-admin{display:none!important;}
@@ -433,30 +458,61 @@ window.loadSupabase = function(){
     </div>
   </div>
 
-      <div class="flex flex-wrap items-center gap-2 mb-3 no-print">
+      <div class="flex flex-wrap items-center gap-2 mb-2 no-print">
         <button onclick="openTxnForm()" class="needs-write bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-lg text-sm font-bold">+ حركة جديدة</button>
-        <span class="mr-auto flex items-center gap-1.5">
-          <button id="txnTab_all" onclick="setTxnFilter('all')">الكل</button>
-          <button id="txnTab_temp" onclick="setTxnFilter('temp')">بانتظار المطابقة</button>
-          <button id="txnTab_confirmed" onclick="setTxnFilter('confirmed')">مؤكدة</button>
-        </span>
+        <button onclick="toggleTxnFilters()" id="txnFiltToggle" class="md:hidden mr-auto bg-white border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold">⚙ الفلاتر</button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 mb-3 no-print">
-        <span class="text-[11px] font-bold text-slate-400 ml-1">المصدر:</span>
-        <button id="txnSrc_all"    onclick="setTxnSource('all')"></button>
-        <button id="txnSrc_check"  onclick="setTxnSource('check')"></button>
-        <button id="txnSrc_manual" onclick="setTxnSource('manual')"></button>
-        <span class="w-px h-4 bg-slate-200 mx-1"></span>
-        <button id="txnFutureBtn" onclick="toggleTxnFuture()"></button>
-        <span class="w-px h-4 bg-slate-200 mx-1"></span>
-        <span class="flex items-center gap-1 text-[11px] font-bold text-slate-500">
-          من <input id="txnFrom" type="date" onchange="setTxnRange()" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[11px] num">
-          إلى <input id="txnTo" type="date" onchange="setTxnRange()" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[11px] num">
-          <button id="txnRangeClear" onclick="clearTxnRange()" title="مسح التاريخ" class="hidden text-red-500 hover:bg-red-50 rounded px-1.5 text-sm leading-none">✕</button>
-        </span>
+      <div id="txnFilters" class="tf-panel tf-closed no-print">
+        <div class="tf-head">
+          <span class="tf-title">🔎 الفلاتر</span>
+          <button id="txnClearAll" onclick="clearTxnFilters()" class="tf-clear hidden">مسح الكل</button>
+        </div>
+        <div class="tf-grid">
+          <div class="tf-group">
+            <div class="tf-label">الحالة</div>
+            <div class="tf-seg">
+              <button id="txnTab_all" onclick="setTxnFilter('all')">الكل</button>
+              <button id="txnTab_temp" onclick="setTxnFilter('temp')">بانتظار المطابقة</button>
+              <button id="txnTab_confirmed" onclick="setTxnFilter('confirmed')">مؤكدة</button>
+            </div>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label">الاتجاه</div>
+            <div class="tf-seg">
+              <button id="txnDir_all" onclick="setTxnDir('all')">الكل</button>
+              <button id="txnDir_in"  onclick="setTxnDir('in')">⬇ وارد</button>
+              <button id="txnDir_out" onclick="setTxnDir('out')">⬆ منصرف</button>
+            </div>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label">المصدر</div>
+            <div class="tf-seg">
+              <button id="txnSrc_all"    onclick="setTxnSource('all')"></button>
+              <button id="txnSrc_check"  onclick="setTxnSource('check')"></button>
+              <button id="txnSrc_manual" onclick="setTxnSource('manual')"></button>
+            </div>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label">نوع العملية</div>
+            <select id="txnType" onchange="setTxnType(this.value)" class="tf-input w-full"></select>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label">الفترة</div>
+            <div class="flex items-center gap-1.5">
+              <input id="txnFrom" type="date" onchange="setTxnRange()" class="tf-input num flex-1 min-w-0" title="من">
+              <span class="text-slate-400 text-xs">←</span>
+              <input id="txnTo" type="date" onchange="setTxnRange()" class="tf-input num flex-1 min-w-0" title="إلى">
+            </div>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label">العرض</div>
+            <button id="txnFutureBtn" onclick="toggleTxnFuture()" class="tf-toggle"></button>
+          </div>
+        </div>
       </div>
-      <div id="txnRangeSum" class="hidden text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mb-3"></div>
+
+      <div id="txnSum" class="tf-sum"></div>
 
       <div class="border border-slate-200 rounded-lg overflow-x-auto">
         <table class="w-full text-sm">
@@ -3464,6 +3520,14 @@ function clearTxnRange(){
   ['txnFrom','txnTo'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
   renderTxns();
 }
+let txnDir='all', txnType='';
+function setTxnDir(v){ txnDir=v; renderTxns(); }
+function setTxnType(v){ txnType=v||''; renderTxns(); }
+function toggleTxnFilters(){ const p=document.getElementById('txnFilters'); if(p) p.classList.toggle('tf-closed'); }
+function clearTxnFilters(){
+  txnFilter='all'; txnSource='all'; txnDir='all'; txnType=''; txnShowFuture=false;
+  clearTxnRange();
+}
 const isCheckTxn = t => !!t.srcCheckId;
 
 function renderTxns(){
@@ -3495,16 +3559,33 @@ function renderTxnsInner(){
   (document.getElementById('txnPendingInfo')||{}).textContent =b.pending+' حركة بانتظار المطابقة (وارد '+fmt(b.pendingIn)+' / منصرف '+fmt(b.pendingOut)+')';
 
   ['all','temp','confirmed'].forEach(f=>{
-    const el=document.getElementById('txnTab_'+f);
-    if(el) el.className = (txnFilter===f)
-      ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white'
-      : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+    const el=document.getElementById('txnTab_'+f); if(el) el.classList.toggle('on', txnFilter===f);
+  });
+  ['all','in','out'].forEach(f=>{
+    const el=document.getElementById('txnDir_'+f); if(el) el.classList.toggle('on', txnDir===f);
   });
 
   const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   let list=txnsOf(currentBank);
   if(txnFilter==='temp') list=list.filter(t=>t.status!=='confirmed');
   if(txnFilter==='confirmed') list=list.filter(t=>t.status==='confirmed');
+  if(txnDir==='in')  list=list.filter(t=>t.dir==='in');
+  if(txnDir==='out') list=list.filter(t=>t.dir==='out');
+  // نوع العملية: القايمة = الأنواع المتسجلة في الإعدادات + أي نوع موجود فعلًا في الحساب
+  {
+    const sel=document.getElementById('txnType');
+    if(sel){
+      const seen=new Map();
+      txnTypes().concat(txnsOf(currentBank).map(t=>t.method||'')).forEach(m=>{
+        m=String(m||'').trim(); if(m && !seen.has(normAr(m))) seen.set(normAr(m), m); });
+      if(txnType && !seen.has(normAr(txnType))) seen.set(normAr(txnType), txnType);
+      const cnt={}; list.forEach(t=>{ const k=normAr(String(t.method||'').trim()); cnt[k]=(cnt[k]||0)+1; });
+      sel.innerHTML='<option value="">كل الأنواع</option>'+[...seen.entries()].map(([k,m])=>
+        '<option value="'+esc(m)+'"'+(normAr(txnType)===k?' selected':'')+'>'+esc(m)+(cnt[k]?' ('+cnt[k]+')':'')+'</option>').join('');
+      sel.classList.toggle('on', !!txnType);
+    }
+    if(txnType) list=list.filter(t=>normAr(String(t.method||'').trim())===normAr(txnType));
+  }
 
   // فلتر المصدر: شيكات مقابل حركات أخرى
   const byStatus=list.slice();
@@ -3522,42 +3603,43 @@ function renderTxnsInner(){
     return (!txnFrom || d>=txnFrom) && (!txnTo || d<=txnTo); });
   const beyond = hasRange ? 0 : list.filter(t=>!dateWithin(t.date, approveDays())).length;
   if(!txnShowFuture && !hasRange) list=list.filter(t=>dateWithin(t.date, approveDays()));
-  const rc=document.getElementById('txnRangeClear'); if(rc) rc.classList.toggle('hidden', !hasRange);
-  const rs=document.getElementById('txnRangeSum');
-  if(rs){
-    rs.classList.toggle('hidden', !hasRange);
-    if(hasRange){
-      const tin=list.filter(t=>t.dir==='in').reduce((a,t)=>a+(Number(t.amount)||0),0);
-      const tout=list.filter(t=>t.dir==='out').reduce((a,t)=>a+(Number(t.amount)||0),0);
-      rs.innerHTML='📅 الفترة '+(txnFrom||'البداية')+' ← '+(txnTo||'النهاية')+
-        ' · <span class="num">'+list.length+'</span> حركة'+
-        ' · وارد <span class="num text-emerald-700">'+fmt(tin)+'</span>'+
-        ' · منصرف <span class="num text-red-600">'+fmt(tout)+'</span>'+
-        ' · الصافي <span class="num '+((tin-tout)<0?'text-red-600':'text-slate-800')+'">'+fmt(tin-tout)+'</span>';
-    }
-  }
+  ['txnFrom','txnTo'].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.toggle('on', !!e.value); });
   const fb=document.getElementById('txnFutureBtn');
   if(fb){
-    fb.innerHTML = txnShowFuture ? '↩ المستحق بس'
-      : ('📅 المستقبلية'+(beyond?' <span class="opacity-70">('+beyond+')</span>':''));
-    fb.className = txnShowFuture
-      ? 'bg-amber-500 text-white rounded-lg px-2.5 py-1 text-[11px] font-bold'
-      : 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-lg px-2.5 py-1 text-[11px] font-bold';
-    fb.classList.toggle('hidden', hasRange || (beyond===0 && !txnShowFuture));
+    fb.innerHTML = hasRange ? '📅 حسب الفترة'
+      : txnShowFuture ? '📅 كل التواريخ — رجوع للمستحق'
+      : ('📅 المستحق بس'+(beyond?' · <span class="opacity-70">+'+beyond+' مستقبلية</span>':''));
+    fb.classList.toggle('on', txnShowFuture && !hasRange);
+    fb.disabled = hasRange || (beyond===0 && !txnShowFuture);
   }
   [['all','الكل',byStatus.length,sChk+sMan],
    ['check','🧾 شيكات',nChk,sChk],
-   ['manual','💵 حركات أخرى',nMan,sMan]].forEach(([k,lbl,n,sum])=>{
+   ['manual','💵 أخرى',nMan,sMan]].forEach(([k,lbl,n,sum])=>{
     const el=document.getElementById('txnSrc_'+k);
     if(!el) return;
-    el.innerHTML = lbl+' <span class="opacity-70">('+n+')</span>'+
-      (n? ' <span class="num text-[10px] opacity-70">'+fmt(sum)+'</span>' : '');
-    el.className = (txnSource===k)
-      ? 'bg-slate-800 text-white rounded-lg px-2.5 py-1 text-[11px] font-bold'
-      : 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-lg px-2.5 py-1 text-[11px] font-bold';
+    el.innerHTML = lbl+'<span class="tf-n">('+n+')</span>';
+    el.title = n ? (lbl+' — '+fmt(sum)) : lbl;
+    el.classList.toggle('on', txnSource===k);
   });
   const cmp=(a,x)=>(a.date||'').localeCompare(x.date||'') || (a.id>x.id?1:-1);
   list.sort(cmp);
+  {
+    const tin=list.filter(t=>t.dir==='in').reduce((a,t)=>a+(Number(t.amount)||0),0);
+    const tout=list.filter(t=>t.dir==='out').reduce((a,t)=>a+(Number(t.amount)||0),0);
+    const net=tin-tout;
+    const sm=document.getElementById('txnSum');
+    if(sm) sm.innerHTML=
+      '<span class="tf-chip">المعروض <b class="num">'+list.length+'</b> حركة</span>'+
+      '<span class="tf-chip" style="background:#ecfdf5;border-color:#a7f3d0;color:#047857;">⬇ وارد <b class="num">'+fmt(tin)+'</b></span>'+
+      '<span class="tf-chip" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">⬆ منصرف <b class="num">'+fmt(tout)+'</b></span>'+
+      '<span class="tf-chip" style="'+(net<0?'color:#b91c1c;':'')+'">الصافي <b class="num">'+fmt(net)+'</b></span>'+
+      (hasRange? '<span class="tf-chip" style="background:#fffbeb;border-color:#fde68a;color:#92400e;">📅 '+(txnFrom||'البداية')+' ← '+(txnTo||'النهاية')+'</span>' : '');
+    const active=(txnFilter!=='all')+(txnSource!=='all')+(txnDir!=='all')+(!!txnType)+(hasRange)+(txnShowFuture&&!hasRange);
+    const ca=document.getElementById('txnClearAll');
+    if(ca){ ca.classList.toggle('hidden', !active); ca.textContent='مسح الكل ('+active+')'; }
+    const ft=document.getElementById('txnFiltToggle');
+    if(ft) ft.textContent='⚙ الفلاتر'+(active?' ('+active+')':'');
+  }
 
   // الرصيد الجاري يتحسب من كل حركات الحساب بالترتيب — مش من المعروض بس،
   // عشان يفضل صحيح مهما اتفلتر العرض
@@ -4714,7 +4796,7 @@ async function repairUpload(){
 // ---------------------------------------------------------------------
 //  الإقلاع
 // ---------------------------------------------------------------------
-const APP_VERSION = 'v27-2026-12-07';
+const APP_VERSION = 'v28-2026-12-07';
 function diag(line){
   const d=document.getElementById('diagBox'); if(!d) return;
   d.innerHTML += line+'<br>';
