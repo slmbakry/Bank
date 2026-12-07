@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Banks">
-<title>Banks v26 — OSOOL Residence</title>
+<title>Banks v27 — OSOOL Residence</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -449,7 +449,14 @@ window.loadSupabase = function(){
         <button id="txnSrc_manual" onclick="setTxnSource('manual')"></button>
         <span class="w-px h-4 bg-slate-200 mx-1"></span>
         <button id="txnFutureBtn" onclick="toggleTxnFuture()"></button>
+        <span class="w-px h-4 bg-slate-200 mx-1"></span>
+        <span class="flex items-center gap-1 text-[11px] font-bold text-slate-500">
+          من <input id="txnFrom" type="date" onchange="setTxnRange()" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[11px] num">
+          إلى <input id="txnTo" type="date" onchange="setTxnRange()" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[11px] num">
+          <button id="txnRangeClear" onclick="clearTxnRange()" title="مسح التاريخ" class="hidden text-red-500 hover:bg-red-50 rounded px-1.5 text-sm leading-none">✕</button>
+        </span>
       </div>
+      <div id="txnRangeSum" class="hidden text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mb-3"></div>
 
       <div class="border border-slate-200 rounded-lg overflow-x-auto">
         <table class="w-full text-sm">
@@ -3444,6 +3451,19 @@ function closeTxns(){ setBankTab('checks'); }
 function setTxnFilter(f){ txnFilter=f; renderTxns(); }
 function setTxnSource(v){ txnSource=v; renderTxns(); }
 function toggleTxnFuture(){ txnShowFuture=!txnShowFuture; renderTxns(); }
+let txnFrom='', txnTo='';
+function setTxnRange(){
+  txnFrom=(document.getElementById('txnFrom')||{}).value||'';
+  txnTo=(document.getElementById('txnTo')||{}).value||'';
+  if(txnFrom && txnTo && txnFrom>txnTo){ const x=txnFrom; txnFrom=txnTo; txnTo=x;
+    document.getElementById('txnFrom').value=txnFrom; document.getElementById('txnTo').value=txnTo; }
+  renderTxns();
+}
+function clearTxnRange(){
+  txnFrom=''; txnTo='';
+  ['txnFrom','txnTo'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
+  renderTxns();
+}
 const isCheckTxn = t => !!t.srcCheckId;
 
 function renderTxns(){
@@ -3496,8 +3516,26 @@ function renderTxnsInner(){
   if(txnSource==='manual') list=list.filter(t=>!isCheckTxn(t));
 
   // نفس منطق المصادقة: المستحق دلوقتي + اللي جاي خلال المدة المحددة
-  const beyond = list.filter(t=>!dateWithin(t.date, approveDays())).length;
-  if(!txnShowFuture) list=list.filter(t=>dateWithin(t.date, approveDays()));
+  // فلتر التاريخ من / إلى — لما يتحدد بيعرض كل اللي في الفترة (حتى المستقبلي)
+  const hasRange = !!(txnFrom || txnTo);
+  if(hasRange) list=list.filter(t=>{ const d=t.date||''; if(!d) return false;
+    return (!txnFrom || d>=txnFrom) && (!txnTo || d<=txnTo); });
+  const beyond = hasRange ? 0 : list.filter(t=>!dateWithin(t.date, approveDays())).length;
+  if(!txnShowFuture && !hasRange) list=list.filter(t=>dateWithin(t.date, approveDays()));
+  const rc=document.getElementById('txnRangeClear'); if(rc) rc.classList.toggle('hidden', !hasRange);
+  const rs=document.getElementById('txnRangeSum');
+  if(rs){
+    rs.classList.toggle('hidden', !hasRange);
+    if(hasRange){
+      const tin=list.filter(t=>t.dir==='in').reduce((a,t)=>a+(Number(t.amount)||0),0);
+      const tout=list.filter(t=>t.dir==='out').reduce((a,t)=>a+(Number(t.amount)||0),0);
+      rs.innerHTML='📅 الفترة '+(txnFrom||'البداية')+' ← '+(txnTo||'النهاية')+
+        ' · <span class="num">'+list.length+'</span> حركة'+
+        ' · وارد <span class="num text-emerald-700">'+fmt(tin)+'</span>'+
+        ' · منصرف <span class="num text-red-600">'+fmt(tout)+'</span>'+
+        ' · الصافي <span class="num '+((tin-tout)<0?'text-red-600':'text-slate-800')+'">'+fmt(tin-tout)+'</span>';
+    }
+  }
   const fb=document.getElementById('txnFutureBtn');
   if(fb){
     fb.innerHTML = txnShowFuture ? '↩ المستحق بس'
@@ -3505,7 +3543,7 @@ function renderTxnsInner(){
     fb.className = txnShowFuture
       ? 'bg-amber-500 text-white rounded-lg px-2.5 py-1 text-[11px] font-bold'
       : 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-lg px-2.5 py-1 text-[11px] font-bold';
-    fb.classList.toggle('hidden', beyond===0 && !txnShowFuture);
+    fb.classList.toggle('hidden', hasRange || (beyond===0 && !txnShowFuture));
   }
   [['all','الكل',byStatus.length,sChk+sMan],
    ['check','🧾 شيكات',nChk,sChk],
@@ -4676,7 +4714,7 @@ async function repairUpload(){
 // ---------------------------------------------------------------------
 //  الإقلاع
 // ---------------------------------------------------------------------
-const APP_VERSION = 'v26-2026-12-03';
+const APP_VERSION = 'v27-2026-12-07';
 function diag(line){
   const d=document.getElementById('diagBox'); if(!d) return;
   d.innerHTML += line+'<br>';
